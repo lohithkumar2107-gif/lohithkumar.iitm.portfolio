@@ -36,6 +36,11 @@ yarn-error.log*
 # vercel
 .vercel
 
+# local QA artifacts
+.playwright-cli/
+.playwright-mcp/
+baseline-desktop.png
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts
