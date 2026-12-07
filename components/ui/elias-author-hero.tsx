@@ -13,9 +13,10 @@
  * Usage: <Elias name={{ first: 'Ada', last: 'Lovelace' }} intro={{ roles: ['Author'], headline: ['Hello'], description: '...' }} />
  */
 
-import { createContext, Fragment, useCallback, useContext, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
+import { createContext, Fragment, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { PointerEvent as ReactPointerEvent, SVGProps } from 'react'
-import { animate, AnimatePresence, domAnimation, LazyMotion, m, useMotionTemplate, useMotionValue, useReducedMotion, useSpring, useTransform } from 'motion/react'
+import { animate, AnimatePresence, domAnimation, LazyMotion, m, useMotionTemplate, useMotionValue, useSpring, useTransform } from 'motion/react'
+import { useSafeReducedMotion } from '@/lib/use-safe-reduced-motion'
 import type { MotionStyle, Transition } from 'motion/react'
 import { ArrowRightIcon, ArrowUpRightIcon } from 'lucide-react'
 
@@ -149,6 +150,13 @@ export interface EliasProps {
   splash?: Partial< EliasSplash >
   /** Forces reduced motion on or off; by default the visitor's prefers-reduced-motion setting is used */
   reducedMotion?: boolean
+  /** Hero primary/secondary CTAs rendered under the intro description */
+  heroCtas?: {
+    primary: { label: string; href: string }
+    secondary: { label: string; href: string }
+  }
+  /** Hide the built-in static navbar when an external floating navbar is mounted */
+  hideNavbar?: boolean
   /** Extra classes for the outer wrapper */
   className?: string
 }
@@ -199,6 +207,8 @@ interface EliasContextValue {
   BOOK_CARD: { href: string; open: string; close: string; folio: string }
   LETTER: EliasLetter
   SOCIAL_LINKS: EliasSocialLink[]
+  HERO_CTAS: EliasProps['heroCtas']
+  HIDE_NAVBAR: boolean
   MOTION: EliasMotion
   SPLASH: EliasSplash
   REDUCED: boolean | undefined
@@ -219,7 +229,7 @@ const useElias = () => {
 // The visitor's reduced-motion setting, unless the reducedMotion prop forces it
 const useReduce = () => {
   const { REDUCED } = useElias()
-  const system = useReducedMotion()
+  const system = useSafeReducedMotion()
 
   return REDUCED ?? system
 }
@@ -287,9 +297,9 @@ const AuthorInkFilters = (props: SVGProps< SVGSVGElement >) => {
           values='0.2126 0.7152 0.0722 0 0  0.2126 0.7152 0.0722 0 0  0.2126 0.7152 0.0722 0 0  0 0 0 1 0'
         />
         <feComponentTransfer>
-          <feFuncR type='table' tableValues='0.090 0.25 1 0.965' />
-          <feFuncG type='table' tableValues='0.078 0.215 0.282 0.957' />
-          <feFuncB type='table' tableValues='0.071 0.195 0.161 0.941' />
+          <feFuncR type='table' tableValues='0.031 0.078 0.208 0.333' />
+          <feFuncG type='table' tableValues='0.043 0.145 0.290 0.902' />
+          <feFuncB type='table' tableValues='0.094 0.290 1.000 1.000' />
         </feComponentTransfer>
       </filter>
 
@@ -304,9 +314,8 @@ const AuthorInkFilters = (props: SVGProps< SVGSVGElement >) => {
 
 
 
-// Cover art for Small Days, Long Life: a calendar of small days in sky blue, with one day marked in coral
+// Cover art for CSTF Digital Fabrication: precision CNC & CAD grid in electric blue and cyan
 const AuthorCoverDays = (props: SVGProps< SVGSVGElement >) => {
-  // Five days across, four weeks down; the marked day sits in the third week
   const days = Array.from({ length: 20 }, (_, index) => ({
     x: 20 + (index % 5) * 15,
     y: 84 + Math.floor(index / 5) * 11,
@@ -315,14 +324,16 @@ const AuthorCoverDays = (props: SVGProps< SVGSVGElement >) => {
 
   return (
     <svg viewBox='0 0 100 139' preserveAspectRatio='xMidYMid slice' aria-hidden {...props}>
-      <rect width='100' height='139' fill='#d3e6f1' />
+      <rect width='100' height='139' fill='#101F42' />
+      <circle cx='78' cy='32' r='28' fill='rgba(85,230,255,0.14)' />
       {days.map(day => (
         <circle
           key={`${day.x}-${day.y}`}
           cx={day.x}
           cy={day.y}
-          r={day.marked ? 5 : 3.4}
-          fill={day.marked ? '#ff9f80' : '#a3c8de'}
+          r={day.marked ? 4.8 : 3.2}
+          fill={day.marked ? '#55E6FF' : '#356CFF'}
+          opacity={day.marked ? 1 : 0.65}
         />
       ))}
     </svg>
@@ -331,42 +342,42 @@ const AuthorCoverDays = (props: SVGProps< SVGSVGElement >) => {
 
 
 
-// Cover art for Deep Work, Light Life: a stack of books under the warm round glow of a desk lamp, in sage
+// Cover art for Falling Apple STEM Lab: layered hardware boards under a cyan-violet beam
 const AuthorCoverLamp = (props: SVGProps< SVGSVGElement >) => {
   return (
     <svg viewBox='0 0 100 139' preserveAspectRatio='xMidYMid slice' aria-hidden {...props}>
-      <rect width='100' height='139' fill='#d3e3d2' />
-      <circle cx='70' cy='86' r='30' fill='#e6efdf' />
-      <circle cx='70' cy='86' r='14' fill='#f6efd9' />
-      <rect x='12' y='112' width='56' height='10' rx='1.5' fill='#8fb59a' />
-      <rect x='18' y='102' width='46' height='10' rx='1.5' fill='#a9c8b1' />
-      <rect x='14' y='92' width='40' height='10' rx='1.5' fill='#f2e9d6' />
-      <rect x='0' y='122' width='100' height='17' fill='#bcd4bd' />
+      <rect width='100' height='139' fill='#0F1B3A' />
+      <circle cx='70' cy='86' r='34' fill='rgba(85,230,255,0.18)' />
+      <circle cx='70' cy='86' r='16' fill='rgba(166,107,255,0.35)' />
+      <rect x='12' y='112' width='56' height='9' rx='2' fill='#356CFF' opacity='0.7' />
+      <rect x='18' y='101' width='46' height='9' rx='2' fill='#55E6FF' opacity='0.55' />
+      <rect x='14' y='90' width='40' height='9' rx='2' fill='#A66BFF' opacity='0.65' />
+      <rect x='0' y='122' width='100' height='17' fill='#080B18' opacity='0.65' />
     </svg>
   )
 }
 
 
 
-// Cover art for Notes on Being Here: a winding walking path with footsteps along it and a pale moon, in lavender
+// Cover art for IITM Shaastra 2026: orbital trajectory arc with telemetry nodes in violet & pink
 const AuthorCoverPath = (props: SVGProps< SVGSVGElement >) => {
   return (
     <svg viewBox='0 0 100 139' preserveAspectRatio='xMidYMid slice' aria-hidden {...props}>
-      <rect width='100' height='139' fill='#e2daf0' />
-      <circle cx='84' cy='30' r='7' fill='#f6f1fb' />
+      <rect width='100' height='139' fill='#15173B' />
+      <circle cx='82' cy='32' r='8' fill='#FF74C8' opacity='0.85' />
       <path
         d='M92 139c-10-14-34-14-30-28s24-12 14-26-46-6-50-18'
         fill='none'
-        stroke='#b4a6d8'
-        strokeWidth='8'
+        stroke='#A66BFF'
+        strokeWidth='7'
         strokeLinecap='round'
       />
-      <g fill='#f6f1fb'>
-        <circle cx='79' cy='128' r='1.6' />
-        <circle cx='65' cy='116' r='1.6' />
-        <circle cx='73' cy='100' r='1.6' />
-        <circle cx='60' cy='88' r='1.6' />
-        <circle cx='42' cy='82' r='1.6' />
+      <g fill='#55E6FF'>
+        <circle cx='79' cy='128' r='1.8' />
+        <circle cx='65' cy='116' r='1.8' />
+        <circle cx='73' cy='100' r='1.8' />
+        <circle cx='60' cy='88' r='1.8' />
+        <circle cx='42' cy='82' r='1.8' />
       </g>
     </svg>
   )
@@ -374,17 +385,17 @@ const AuthorCoverPath = (props: SVGProps< SVGSVGElement >) => {
 
 
 
-// Cover art for A More Intentional Life: a soft peach sun rising over a ruled horizon
+// Cover art for ESP32 Flight Computer: telemetry horizon and launch ignition glow
 const AuthorCoverSunrise = (props: SVGProps< SVGSVGElement >) => {
   return (
     <svg viewBox='0 0 100 139' preserveAspectRatio='xMidYMid slice' aria-hidden {...props}>
-      <rect width='100' height='139' fill='#f8dccb' />
-      <circle cx='50' cy='96' r='38' fill='#fbe7da' />
-      <path d='M20 96a30 30 0 0 1 60 0Z' fill='#ff9f80' />
-      <rect y='96' width='100' height='43' fill='#f3c7ae' />
-      <rect x='14' y='104' width='72' height='2.4' rx='1.2' fill='#eab295' />
-      <rect x='24' y='112' width='52' height='2.4' rx='1.2' fill='#eab295' />
-      <rect x='34' y='120' width='32' height='2.4' rx='1.2' fill='#eab295' />
+      <rect width='100' height='139' fill='#0C1633' />
+      <circle cx='50' cy='96' r='40' fill='rgba(53,108,255,0.28)' />
+      <path d='M20 96a30 30 0 0 1 60 0Z' fill='#55E6FF' opacity='0.82' />
+      <rect y='96' width='100' height='43' fill='#080B18' opacity='0.78' />
+      <rect x='14' y='104' width='72' height='2.4' rx='1.2' fill='#356CFF' />
+      <rect x='24' y='112' width='52' height='2.4' rx='1.2' fill='#55E6FF' />
+      <rect x='34' y='120' width='32' height='2.4' rx='1.2' fill='#A66BFF' />
     </svg>
   )
 }
@@ -499,7 +510,9 @@ const MaskedWord = ({ text, delay, from, reverse = false }: MaskedWordProps) => 
     let active = true
 
     document.fonts.ready.then(() => {
-      if (active && wordRef.current) setKerning(measureKerning(wordRef.current, text))
+      requestAnimationFrame(() => {
+        if (active && wordRef.current) setKerning(measureKerning(wordRef.current, text))
+      })
     })
 
     return () => {
@@ -538,272 +551,7 @@ const MaskedWord = ({ text, delay, from, reverse = false }: MaskedWordProps) => 
 
 
 
-type CursorMode = 'dot' | 'link' | 'read'
-
-// The ring trails the dot a little, so the pair reads as ink and the light it throws
-const TRAIL_SPRING = { stiffness: 420, damping: 34, mass: 0.5 }
-
-const modeFor = (target: EventTarget | null): CursorMode => {
-  if (!(target instanceof Element)) return 'dot'
-  if (target.closest('.ea-book-frame')) return 'read'
-  if (target.closest('a, button')) return 'link'
-
-  return 'dot'
-}
-
-/**
- * The hero's cursor: an orange ink dot rimmed in the page colour, so it shows on orange, ink and cream alike.
- * Over a link it opens into a thin orange ring; over the book it becomes a solid disc that reads "Click".
- */
-const InkCursor = () => {
-  // States
-  const [mode, setMode] = useState< CursorMode >('dot')
-
-  // Refs
-  const rootRef = useRef< HTMLDivElement >(null)
-  const modeRef = useRef< CursorMode >('dot')
-
-  // Hooks
-  const x = useMotionValue(-100)
-  const y = useMotionValue(-100)
-  const visible = useMotionValue(0)
-  const trailX = useSpring(x, TRAIL_SPRING)
-  const trailY = useSpring(y, TRAIL_SPRING)
-
-  // Vars
-  const { MOTION } = useElias()
-  const { dot, ring, disc, readLabel } = MOTION.cursor
-
-  useEffect(() => {
-    const hero = rootRef.current?.parentElement
-
-    if (!hero) return
-
-    // Positioned within the hero, which is the cursor's containing block
-    const handleMove = (event: PointerEvent) => {
-      const rect = hero.getBoundingClientRect()
-      const next = modeFor(event.target)
-
-      x.set(event.clientX - rect.left)
-      y.set(event.clientY - rect.top)
-      visible.set(1)
-
-      if (next !== modeRef.current) {
-        modeRef.current = next
-        setMode(next)
-      }
-    }
-
-    const handleLeave = () => visible.set(0)
-
-    hero.addEventListener('pointermove', handleMove, { passive: true })
-    hero.addEventListener('pointerleave', handleLeave)
-
-    return () => {
-      hero.removeEventListener('pointermove', handleMove)
-      hero.removeEventListener('pointerleave', handleLeave)
-    }
-  }, [x, y, visible])
-
-  return (
-    <div ref={rootRef} aria-hidden className='pointer-events-none absolute inset-0 z-[60] overflow-hidden'>
-      {/* The ring and the disc share the trailing position; only one is ever open */}
-      <m.div className='absolute top-0 left-0' style={{ x: trailX, y: trailY, opacity: visible }}>
-        <m.div
-          className='border-ea-accent absolute rounded-full border-[1.5px]'
-          style={{ width: ring, height: ring, left: -ring / 2, top: -ring / 2 }}
-          initial={{ transform: 'scale(0.2)', opacity: 0 }}
-          animate={mode === 'link' ? { transform: 'scale(1)', opacity: 1 } : { transform: 'scale(0.2)', opacity: 0 }}
-          transition={{ duration: 0.35, ease: EASE }}
-        />
-        <m.div
-          className='bg-ea-accent text-ea-page absolute grid place-items-center rounded-full text-[11px] font-medium tracking-[0.18em] uppercase'
-          style={{ width: disc, height: disc, left: -disc / 2, top: -disc / 2 }}
-          initial={{ transform: 'scale(0)', opacity: 0 }}
-          animate={mode === 'read' ? { transform: 'scale(1)', opacity: 1 } : { transform: 'scale(0)', opacity: 0 }}
-          transition={{ duration: 0.4, ease: EASE }}
-        >
-          {readLabel}
-        </m.div>
-      </m.div>
-
-      <m.div className='absolute top-0 left-0' style={{ x, y, opacity: visible }}>
-        <m.div
-          className='bg-ea-accent ring-ea-page absolute rounded-full ring-2'
-          style={{ width: dot, height: dot, left: -dot / 2, top: -dot / 2 }}
-          animate={{ transform: mode === 'dot' ? 'scale(1)' : mode === 'link' ? 'scale(0.5)' : 'scale(0)' }}
-          transition={{ duration: 0.3, ease: EASE }}
-        />
-      </m.div>
-    </div>
-  )
-}
-
-
-
-
-
-
-// A slow-in, slow-out curve for the moves that travel across the screen: the light's sweep and the opening
-const SWEEP_EASE = [0.76, 0, 0.24, 1] as const
-
-// The light's radius at the start and end of its flood, drawn as a scale of the start circle so it runs on transforms
-const FLOOD = { fromRadius: 70, toRadius: 760 }
-
-type InkSplashProps = { onOpen: () => void }
-
-/**
- * The opening scene on a page of ink. The name is drawn in outline as if on a proof, a circle of light
- * sweeps in and floods the letters solid, then the light opens from the centre into a hole onto the hero.
- */
-const InkSplash = ({ onOpen }: InkSplashProps) => {
-  // Context
-  const { INTRO, NAME, SPLASH } = useElias()
-
-  // States
-  const [tracing, setTracing] = useState(false)
-  const [done, setDone] = useState(false)
-
-  // Refs
-  const openedRef = useRef(false)
-
-  // Hooks
-  const clipId = useId()
-  const hole = useMotionValue(0)
-  const holeEdge = useTransform(hole, value => value - 1)
-  const maskImage = useMotionTemplate`radial-gradient(circle ${hole}px at 50% 50%, transparent ${holeEdge}px, #000 ${hole}px)`
-
-  const wipeId = useId()
-
-  const open = useCallback(() => {
-    if (openedRef.current) return
-
-    openedRef.current = true
-    onOpen()
-
-    // Grows until the hole passes the screen's corners
-    const radius = Math.hypot(window.innerWidth, window.innerHeight) / 2 + 24
-
-    animate(hole, radius, { duration: SPLASH.openDuration, ease: SWEEP_EASE }).then(() => setDone(true))
-  }, [hole, onOpen])
-
-  // Waits for the display font so the outlines trace the real letters, but never longer than fontTimeout
-  useEffect(() => {
-    let active = true
-    const timeout = new Promise(resolve => window.setTimeout(resolve, SPLASH.fontTimeout * 1000))
-
-    Promise.race([document.fonts.ready, timeout]).then(() => {
-      if (active) setTracing(true)
-    })
-
-    return () => {
-      active = false
-    }
-  }, [])
-
-  useEffect(() => {
-    if (!tracing) return
-
-    const timer = window.setTimeout(open, SPLASH.openAt * 1000)
-
-    return () => window.clearTimeout(timer)
-  }, [tracing, open])
-
-  // Holds the page still while the splash covers it, and lets any key skip straight to the opening
-  useEffect(() => {
-    if (done) return
-
-    const root = document.documentElement
-    const previous = root.style.overflow
-
-    root.style.overflow = 'hidden'
-    window.addEventListener('keydown', open)
-
-    return () => {
-      root.style.overflow = previous
-      window.removeEventListener('keydown', open)
-    }
-  }, [done, open])
-
-  if (done) return null
-
-  return (
-    <m.div
-      aria-hidden
-      className='ea-splash bg-ea-ink fixed top-0 left-0 z-50 flex h-svh w-full flex-col'
-      style={{ maskImage, WebkitMaskImage: maskImage }}
-      onPointerDown={open}
-    >
-      <div className='ea-wrap flex h-19 shrink-0 items-center'>
-        <m.p
-          className='text-ea-page/70 flex gap-[0.6em] text-[11px] font-medium tracking-[0.2em] uppercase'
-          initial={{ opacity: 0 }}
-          animate={tracing ? { opacity: 1 } : undefined}
-          transition={{ delay: 0.2, duration: 0.8 }}
-        >
-          {INTRO.roles.map((role, index) => (
-            <Fragment key={role}>
-              {index > 0 && <span className='text-ea-accent'>/</span>}
-              <span>{role}</span>
-            </Fragment>
-          ))}
-        </m.p>
-      </div>
-
-      {/* Centred in the whole screen, not under the label row, so the name sits at the true middle */}
-      <div className='pointer-events-none absolute inset-0 flex items-center justify-center'>
-        {/* The view box hugs the letters (S top to O bottom) with equal margins above and below */}
-        <svg viewBox='0 23 1000 414' className='ea-splash-name font-ea-display font-black'>
-          <defs>
-            <clipPath id={wipeId}>
-              {/* The pen: a wipe that crosses the name left to right, leaving the outlines behind it */}
-              <m.rect
-                x={0}
-                y={0}
-                width={1000}
-                height={440}
-                style={{ originX: 0 }}
-                initial={{ scaleX: 0 }}
-                animate={tracing ? { scaleX: 1 } : undefined}
-                transition={{ delay: SPLASH.drawAt, duration: SPLASH.drawDuration, ease: EASE }}
-              />
-            </clipPath>
-            <clipPath id={clipId}>
-              {/* The light: it slides in from the left, widening until it has flooded every letter */}
-              <m.circle
-                cx={0}
-                cy={230}
-                r={FLOOD.fromRadius}
-                initial={{ x: -260, scale: 1 }}
-                animate={tracing ? { x: 500, scale: FLOOD.toRadius / FLOOD.fromRadius } : undefined}
-                transition={{ delay: SPLASH.floodAt, duration: SPLASH.floodDuration, ease: SWEEP_EASE }}
-              />
-            </clipPath>
-          </defs>
-
-          {/* Outlines come from the letters' silhouettes, so overlapping shapes inside a letter never show */}
-          <g clipPath={`url(#${wipeId})`} filter='url(#ea-ink-outline)' textAnchor='middle'>
-            <text x={500} y={255} fontSize={300} letterSpacing='0.02em' fill='var(--color-ea-accent)'>
-              {NAME.first.toUpperCase()}
-            </text>
-            <text x={500} y={424} fontSize={196} letterSpacing='0.02em' fill='var(--color-ea-page)'>
-              {NAME.last.toUpperCase()}
-            </text>
-          </g>
-
-          <g clipPath={`url(#${clipId})`} textAnchor='middle'>
-            <text x={500} y={255} fontSize={300} letterSpacing='0.02em' fill='var(--color-ea-accent)'>
-              {NAME.first.toUpperCase()}
-            </text>
-            <text x={500} y={424} fontSize={196} letterSpacing='0.02em' fill='var(--color-ea-page)'>
-              {NAME.last.toUpperCase()}
-            </text>
-          </g>
-        </svg>
-      </div>
-    </m.div>
-  )
-}
+/* Removed legacy InkCursor and InkSplash in favor of the unified WelcomeIntro + 2D CursorGlow */
 
 
 
@@ -927,7 +675,7 @@ const WRITTEN = {
 
 const AuthorIntro = () => {
   // Hooks
-  const { INTRO, MOTION } = useElias()
+  const { HERO_CTAS, INTRO, MOTION } = useElias()
   const reduceMotion = useReduce()
   const started = useIntroStarted()
 
@@ -984,6 +732,29 @@ const AuthorIntro = () => {
       >
         {INTRO.description}
       </m.p>
+
+      {HERO_CTAS && (
+        <m.div
+          className='ea-intro-ctas mt-4 flex flex-wrap items-center gap-2.5'
+          initial={{ opacity: 0, transform: 'translateY(10px)' }}
+          animate={started ? { opacity: 1, transform: 'translateY(0px)' } : undefined}
+          transition={reveal(reduceMotion, start + 0.68, 0.9)}
+        >
+          <a
+            href={HERO_CTAS.primary.href}
+            className='inline-flex min-h-[44px] items-center gap-2 rounded-full bg-gradient-to-r from-[#55E6FF] to-[#356CFF] px-4 py-2 text-xs font-semibold tracking-[0.06em] text-[#080B18] uppercase transition-transform duration-300 hover:scale-[1.03] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#55E6FF]'
+          >
+            {HERO_CTAS.primary.label}
+            <ArrowRightIcon className='h-3.5 w-3.5' aria-hidden />
+          </a>
+          <a
+            href={HERO_CTAS.secondary.href}
+            className='inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#F4F7FF]/25 bg-[#14254A]/60 px-4 py-2 text-xs font-semibold tracking-[0.06em] text-[#F4F7FF] uppercase transition-colors duration-300 hover:border-[#55E6FF]/70 hover:text-[#55E6FF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#55E6FF]'
+          >
+            {HERO_CTAS.secondary.label}
+          </a>
+        </m.div>
+      )}
     </div>
   )
 }
@@ -1007,32 +778,40 @@ const SocialLinks = () => {
   return (
     <ul
       aria-label='Social links'
-      className='ea-socials text-ea-ink flex items-center gap-2.5 text-[14px] lg:gap-2 lg:text-[13px]'
+      className='ea-socials text-ea-ink flex flex-wrap items-center gap-2.5 text-[14px] lg:gap-2 lg:text-[13px]'
     >
-      {SOCIAL_LINKS.map((link, index) => (
-        <Fragment key={link.label}>
-          {index > 0 && (
+      {SOCIAL_LINKS.map((link, index) => {
+        const isHttp = link.href.startsWith('http')
+        return (
+          <Fragment key={link.label}>
+            {index > 0 && (
+              <m.li
+                aria-hidden
+                className='text-ea-accent'
+                initial={{ opacity: 0 }}
+                animate={started ? { opacity: 1 } : undefined}
+                transition={enter(index * 2 - 1)}
+              >
+                /
+              </m.li>
+            )}
             <m.li
-              aria-hidden
-              className='text-ea-accent'
-              initial={{ opacity: 0 }}
-              animate={started ? { opacity: 1 } : undefined}
-              transition={enter(index * 2 - 1)}
+              initial={{ opacity: 0, transform: 'translateY(8px)' }}
+              animate={started ? { opacity: 1, transform: 'translateY(0px)' } : undefined}
+              transition={enter(index * 2)}
             >
-              /
+              <a
+                href={link.href}
+                target={isHttp ? '_blank' : undefined}
+                rel={isHttp ? 'noreferrer' : undefined}
+                className='ea-link inline-flex min-h-[44px] items-center'
+              >
+                {link.label}
+              </a>
             </m.li>
-          )}
-          <m.li
-            initial={{ opacity: 0, transform: 'translateY(8px)' }}
-            animate={started ? { opacity: 1, transform: 'translateY(0px)' } : undefined}
-            transition={enter(index * 2)}
-          >
-            <a href={link.href} target='_blank' rel='noreferrer' className='ea-link inline-flex min-h-10 items-center'>
-              {link.label}
-            </a>
-          </m.li>
-        </Fragment>
-      ))}
+          </Fragment>
+        )
+      })}
     </ul>
   )
 }
@@ -1128,6 +907,7 @@ const TomorrowLetter = () => {
   const [index, setIndex] = useState(0)
   const [typed, setTyped] = useState(0)
   const [stage, setStage] = useState< Stage >('typing')
+  const [typingReady, setTypingReady] = useState(false)
 
   // Refs
   const waitedRef = useRef({ step: '', ms: 0 })
@@ -1136,6 +916,12 @@ const TomorrowLetter = () => {
   const reduceMotion = useReduce()
   const started = useIntroStarted()
   const onScreen = useHeroOnScreen()
+
+  useEffect(() => {
+    if (!started || reduceMotion) return
+    const timer = window.setTimeout(() => setTypingReady(true), 2400)
+    return () => window.clearTimeout(timer)
+  }, [started, reduceMotion])
 
   // Vars
   const timing = MOTION.letter
@@ -1149,7 +935,7 @@ const TomorrowLetter = () => {
    * or in a hidden tab it holds, and waitedRef keeps how long the step had waited so it picks up with the rest
    */
   useEffect(() => {
-    if (!started || reduceMotion || !onScreen) return
+    if (!started || !typingReady || reduceMotion || !onScreen) return
 
     let delay: number
     let step: () => void
@@ -1184,7 +970,7 @@ const TomorrowLetter = () => {
       waitedRef.current = { step: key, ms: performance.now() - begun }
       window.clearTimeout(timer)
     }
-  }, [started, reduceMotion, onScreen, index, stage, typed, message, timing])
+  }, [started, typingReady, reduceMotion, onScreen, index, stage, typed, message, timing, LETTER.messages.length])
 
   return (
     <m.section
@@ -1337,10 +1123,10 @@ const FeaturedBook = () => {
     '--ea-spine': book.colors.spine
   } as MotionStyle
 
-  const closeBook = () => {
+  const closeBook = useCallback(() => {
     setOpen(false)
     openness.set(0)
-  }
+  }, [openness])
 
   // Escape closes the open book without moving on; the pending swap is cancelled if the card goes away
   useEffect(() => {
@@ -1353,7 +1139,7 @@ const FeaturedBook = () => {
     window.addEventListener('keydown', handleKey)
 
     return () => window.removeEventListener('keydown', handleKey)
-  })
+  }, [open, closeBook])
 
   useEffect(() => {
     return () => {
@@ -1410,7 +1196,7 @@ const FeaturedBook = () => {
       shownRef.current = { index, ms: performance.now() - begun }
       window.clearTimeout(timer)
     }
-  }, [started, hovered, open, reduceMotion, onScreen, index])
+  }, [started, hovered, open, reduceMotion, onScreen, index, BOOKS.length, MOTION.bookCycle])
 
   // A hover or an open book starts the next wait from the beginning
   useEffect(() => {
@@ -1595,10 +1381,9 @@ const SPOT_SPRING = { stiffness: 380, damping: 36, mass: 0.6 }
  */
 const HeroSection = () => {
   // Context
-  const { BOOKS, IMAGES, LETTER: letter, MOTION, NAME, REDUCED } = useElias()
+  const { BOOKS, HIDE_NAVBAR, IMAGES, LETTER: letter, MOTION, NAME } = useElias()
 
   // States
-  const [opened, setOpened] = useState(false)
   const [spotReady, setSpotReady] = useState(false)
   const [onScreen, setOnScreen] = useState(true)
 
@@ -1611,8 +1396,6 @@ const HeroSection = () => {
   const reduceMotion = useReduce()
   const finePointer = useMediaQuery(MEDIA.finePointer)
   const composition = useMediaQuery(MEDIA.composition)
-  const mediaReduced = useMediaQuery(MEDIA.reducedMotion)
-  const prefersReduced = REDUCED ?? mediaReduced
   const pointerX = useMotionValue(0)
   const pointerY = useMotionValue(0)
   const depthX = useSpring(pointerX, DEPTH_SPRING)
@@ -1639,12 +1422,7 @@ const HeroSection = () => {
   const { delays, spotlight } = MOTION
   const depthActive = finePointer && !reduceMotion
   const spotActive = depthActive && composition && spotReady
-
-  // The entrance waits for the splash to open, or plays at once when the visitor asks for reduced motion
-  const started = opened || prefersReduced
-
-  // The custom cursor replaces the system one only with a mouse, and never under reduced motion
-  const cursorActive = finePointer && !prefersReduced
+  const started = true
 
   // CSS variables the layer masks read; Motion writes them without re-rendering, though its types omit them
   const spotStyle = { '--ea-spot-x': spotXVar, '--ea-spot-y': spotYVar, '--ea-spot-r': spotRadiusVar } as MotionStyle
@@ -1680,8 +1458,6 @@ const HeroSection = () => {
       document.removeEventListener('visibilitychange', update)
     }
   }, [])
-
-  const handleSplashOpen = useCallback(() => setOpened(true), [])
 
   const handlePointerMove = (event: ReactPointerEvent< HTMLElement >) => {
     if (!depthActive) return
@@ -1723,25 +1499,24 @@ const HeroSection = () => {
       ref={sectionRef}
       id='top'
       aria-label={`${NAME.first} ${NAME.last}`}
-      className={cn('ea-hero bg-ea-page text-ea-ink font-ea-sans relative', cursorActive && 'ea-has-cursor')}
+      className='ea-hero bg-ea-page text-ea-ink font-ea-sans relative'
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
     >
       <AuthorInkFilters />
-      {cursorActive && <InkCursor />}
-      {!prefersReduced && <InkSplash onOpen={handleSplashOpen} />}
 
       <IntroContext.Provider value={started}>
-        <HeroNavbar />
+        {HIDE_NAVBAR ? <div aria-hidden className='h-[74px] sm:h-[84px]' /> : <HeroNavbar />}
 
         <div className='ea-wrap ea-stage'>
           <m.div ref={canvasRef} className='ea-canvas' style={spotStyle}>
             <div className='ea-figure'>
+              <div className='ea-name-halo' aria-hidden />
               <div className='ea-layer ea-layer-name ea-layer-base'>
                 <h1 className='ea-name font-ea-display font-black uppercase'>
                   <span className='sr-only'>{`${NAME.first} ${NAME.last}`}</span>
 
-                  {/* ELIAS is set letter by letter from below; MONROE drops in from above, right to left */}
+                  {/* First name rises from below; last name drops in from above, right to left */}
                   <m.span className='ea-name-first text-ea-accent' style={{ x: firstX, y: firstY }}>
                     <MaskedWord text={NAME.first} delay={delays.first} from='below' />
                   </m.span>
@@ -1764,27 +1539,20 @@ const HeroSection = () => {
                 </div>
               )}
 
-              <div className='ea-layer ea-layer-portrait ea-layer-base'>
-                {/**
-                 * Revealed from its bottom edge upward while settling from a slight scale anchored there. It stays fully
-                 * opaque throughout, so the name never shows through it while it arrives
-                 */}
+              <m.div className='ea-layer ea-layer-portrait ea-layer-base' style={{ x: depthActive ? portraitX : 0 }}>
                 {IMAGES.portrait && (
-                <m.img
-                  src={IMAGES.portrait.src}
-                  alt={IMAGES.portrait.alt}
-                  width={IMAGES.portrait.width}
-                  height={IMAGES.portrait.height}
-                  fetchPriority='high'
-                  decoding='async'
-                  className='ea-portrait origin-bottom'
-                  style={{ x: portraitX }}
-                  initial={{ clipPath: 'inset(100% 0% 0% 0%)', scale: 1.06 }}
-                  animate={started ? { clipPath: 'inset(0% 0% 0% 0%)', scale: 1 } : undefined}
-                  transition={reveal(reduceMotion, delays.portrait, 1.3)}
-                />
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={IMAGES.portrait.src}
+                    alt={IMAGES.portrait.alt}
+                    width={IMAGES.portrait.width}
+                    height={IMAGES.portrait.height}
+                    fetchPriority='high'
+                    decoding='sync'
+                    className='ea-portrait origin-bottom'
+                  />
                 )}
-              </div>
+              </m.div>
 
               {spotActive && IMAGES.portrait && (
                 <div aria-hidden className='ea-layer ea-layer-portrait ea-layer-ink'>
@@ -1801,12 +1569,14 @@ const HeroSection = () => {
               )}
             </div>
 
-            <AuthorIntro />
+            <div className='ea-left-rail'>
+              <AuthorIntro />
+              <SocialLinks />
+            </div>
             <OnScreenContext.Provider value={onScreen}>
               {letter.messages.length > 0 && <TomorrowLetter />}
               {BOOKS.length > 0 && <FeaturedBook />}
             </OnScreenContext.Provider>
-            <SocialLinks />
           </m.div>
         </div>
       </IntroContext.Provider>
@@ -1819,1454 +1589,6 @@ const HeroSection = () => {
 
 // Fills its container even inside a centring flex/grid host (the hero is a size container, so it has no intrinsic width)
 const FILL = { width: '100%' } as const
-
-const BLOCK_CSS = `/* Theme tokens of the block (its @theme), scoped to the component */
-[data-slot='elias'],
-.ea-hero {
-  --color-ea-page: #f6f4f0;
-  --color-ea-accent: #ff4829;
-  --color-ea-ink: #171412;
-  --color-ea-muted: #77716e;
-  --color-ea-paper: #efe9df;
-
-  --font-ea-display: 'Inter', ui-sans-serif, system-ui, sans-serif;
-  --font-ea-sans: 'Figtree', ui-sans-serif, system-ui, sans-serif;
-  --font-ea-mono: 'IBM Plex Mono', ui-monospace, 'Courier New', monospace;
-}
-
-/* The utilities the block's @theme generated (bg-ea-page, text-ea-ink, font-ea-display, ...), defined here because the host's Tailwind does not know these tokens */
-@layer utilities {
-  .bg-ea-page {
-    background-color: var(--color-ea-page);
-  }
-  .bg-ea-ink {
-    background-color: var(--color-ea-ink);
-  }
-  .bg-ea-accent {
-    background-color: var(--color-ea-accent);
-  }
-  .text-ea-page {
-    color: var(--color-ea-page);
-  }
-  .text-ea-page\\/70 {
-    color: color-mix(in oklab, var(--color-ea-page) 70%, transparent);
-  }
-  .text-ea-ink {
-    color: var(--color-ea-ink);
-  }
-  .text-ea-accent {
-    color: var(--color-ea-accent);
-  }
-  .text-ea-muted {
-    color: var(--color-ea-muted);
-  }
-  .border-ea-accent {
-    border-color: var(--color-ea-accent);
-  }
-  .ring-ea-page {
-    --tw-ring-color: var(--color-ea-page);
-  }
-  .font-ea-display {
-    font-family: var(--font-ea-display);
-  }
-  .font-ea-sans {
-    font-family: var(--font-ea-sans);
-  }
-  .font-ea-mono {
-    font-family: var(--font-ea-mono);
-  }
-}
-
-/**
- * The navbar and the composition share one centred container with a 16, 24 then 40px gutter; the hero is the
- * size container they measure it from. On the wide composition the container fills the screen's width up to
- * 1440px (--ea-w) and the design scales with it; past that nothing grows and the extra space goes to the sides.
- */
-.ea-hero {
-  --ea-gutter: 16px;
-  --ea-nav-h: 84px;
-  --ea-w: min(100cqw - 2 * var(--ea-gutter), 1440px);
-  container-type: inline-size;
-  min-height: 100svh;
-  overflow: clip;
-}
-
-@media (min-width: 640px) {
-  .ea-hero {
-    --ea-gutter: 24px;
-  }
-}
-
-@media (min-width: 1024px) {
-  .ea-hero {
-    --ea-gutter: 40px;
-  }
-}
-
-.ea-wrap {
-  width: var(--ea-w);
-  margin-inline: auto;
-}
-
-/**
- * Navbar below 1024px: the logo centred on the first row with the contact button at its right end, and the four
- * links spread across the second row with equal space between them (the two link lists dissolve into the grid,
- * which spaces its four columns evenly). From 1024px it becomes a single row.
- */
-.ea-nav {
-  container-type: inline-size;
-  display: grid;
-  grid-template-columns: repeat(4, auto);
-  justify-content: space-between;
-  align-items: center;
-  row-gap: 6px;
-  padding-block: 14px 6px;
-}
-
-.ea-nav-logo {
-  grid-row: 1;
-  grid-column: 1 / -1;
-  justify-self: center;
-}
-
-.ea-nav-cta {
-  grid-row: 1;
-  grid-column: 1 / -1;
-  justify-self: end;
-}
-
-.ea-nav-left,
-.ea-nav-right {
-  display: contents;
-  white-space: nowrap;
-}
-
-.ea-nav-left > li,
-.ea-nav-right > li {
-  grid-row: 2;
-}
-
-/**
- * Below 1024px (phones and tablets) the contact button is its arrow disc alone; its label stays for screen
- * readers. On a desktop it shows the label beside the disc.
- */
-@media (max-width: 1023px) {
-  .ea-nav-cta .ea-cta {
-    gap: 0;
-    padding: 4px;
-  }
-
-  .ea-nav-cta .ea-cta-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-}
-
-/* The note at the navbar's left edge: shown from 1024px, where it balances the contact button */
-.ea-nav-status {
-  display: none;
-}
-
-/* Rolling labels: the visible copy slides up and out as its twin slides up into place */
-.ea-roll {
-  position: relative;
-  display: inline-block;
-  overflow: hidden;
-  line-height: 1.25;
-}
-
-.ea-roll > span {
-  display: block;
-  transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.ea-roll > span + span {
-  position: absolute;
-  inset: 0;
-  transform: translateY(100%);
-}
-
-@media (hover: hover) {
-  .ea-nav-link:hover .ea-roll > span:first-child {
-    transform: translateY(-100%);
-  }
-
-  .ea-nav-link:hover .ea-roll > span + span {
-    transform: translateY(0);
-  }
-}
-
-/* Menu type: medium capitals with open tracking; the current page is marked with a small orange dot */
-.ea-nav-link {
-  font-size: clamp(12px, 3.4vw, 13px);
-  letter-spacing: 0.06em;
-}
-
-.ea-nav-link[aria-current='page']::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
-}
-
-.ea-nav-logo {
-  font-size: 28px;
-}
-
-/**
- * From 640px the navbar is one row: the wordmark in the exact centre and the four links mirroring each other
- * around it with one equal gap (--ea-nav-gap); the contact button ends on the right edge. Type and spacing
- * follow the screen only within set limits, tighter on a tablet so everything fits on the row.
- */
-@media (min-width: 640px) {
-  .ea-nav {
-    --ea-nav-u: calc(100cqw / 1280);
-    --ea-nav-gap: clamp(16px, 2.6vw, 28px);
-    grid-template-columns: 1fr auto 1fr;
-    grid-template-areas: 'left logo right';
-    justify-content: normal;
-    height: var(--ea-nav-h);
-    padding-block: 0;
-  }
-
-  .ea-nav-logo {
-    grid-area: logo;
-  }
-
-  .ea-nav-left,
-  .ea-nav-right {
-    display: flex;
-  }
-
-  .ea-nav-left {
-    grid-area: left;
-    justify-self: end;
-    gap: var(--ea-nav-gap);
-    margin-right: var(--ea-nav-gap);
-  }
-
-  .ea-nav-right {
-    grid-area: right;
-    justify-self: start;
-    gap: var(--ea-nav-gap);
-    margin-left: var(--ea-nav-gap);
-  }
-
-  .ea-nav-cta {
-    grid-area: right;
-  }
-
-  .ea-nav-link {
-    font-size: clamp(13px, 14 * var(--ea-nav-u), 15px);
-  }
-
-  .ea-nav-logo {
-    font-size: clamp(26px, 29 * var(--ea-nav-u), 32px);
-  }
-}
-
-@media (min-width: 1024px) {
-  .ea-nav {
-    --ea-nav-gap: clamp(36px, 64 * var(--ea-nav-u), 80px);
-  }
-}
-
-/* The navbar's status note needs the room a wider screen gives, so it appears from 1280px */
-@media (min-width: 1280px) {
-  .ea-nav-status {
-    grid-area: left;
-    justify-self: start;
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    color: var(--color-ea-muted);
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    white-space: nowrap;
-  }
-
-  /* A live dot: a soft ring breathes out from it, slowly, so it reads as present without pulling focus */
-  .ea-nav-status-dot {
-    position: relative;
-    width: 7px;
-    height: 7px;
-    margin-right: 2px;
-    border-radius: 50%;
-    background: var(--color-ea-accent);
-  }
-
-  .ea-nav-status-dot::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: 50%;
-    background: var(--color-ea-accent);
-    animation: ea-breathe 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
-  }
-}
-
-/**
- * The ink button (CONTACT and the letter's actions): an outlined pill with an orange arrow disc at its end. On
- * hover or keyboard focus a circle of ink grows out of the disc until it fills the pill, the label turns to
- * the page colour, and the arrow leaves its disc as a fresh one arrives from the other side.
- */
-.ea-cta {
-  --ea-cta-mark: 34px;
-  position: relative;
-  isolation: isolate;
-  display: inline-flex;
-  align-items: center;
-  gap: 14px;
-  height: 44px;
-  padding-inline: 20px 5px;
-  overflow: hidden;
-  border: 1px solid rgb(23 20 18 / 0.4);
-  border-radius: 999px;
-  color: var(--color-ea-ink);
-  font-size: 12.5px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  transition:
-    color 0.4s cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-/* The ink starts as a dot at the disc's centre; scaled up 14 times it covers any of these pills */
-.ea-cta::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  top: 50%;
-  right: calc(5px + var(--ea-cta-mark) / 2);
-  width: var(--ea-cta-mark);
-  height: var(--ea-cta-mark);
-  margin: calc(var(--ea-cta-mark) / -2) calc(var(--ea-cta-mark) / -2) 0 0;
-  border-radius: 50%;
-  background: var(--color-ea-ink);
-  transform: scale(0);
-  transition: transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.ea-cta-mark {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: var(--ea-cta-mark);
-  height: var(--ea-cta-mark);
-  overflow: hidden;
-  border-radius: 50%;
-  background: var(--color-ea-accent);
-  color: var(--color-ea-page);
-  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.ea-cta-arrow {
-  position: absolute;
-  width: 44%;
-  height: 44%;
-  transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.ea-cta-arrow-in {
-  transform: translateX(-160%);
-}
-
-.ea-cta-diagonal .ea-cta-arrow-in {
-  transform: translate(-160%, 160%);
-}
-
-.ea-cta:disabled {
-  opacity: 0.4;
-}
-
-@media (hover: hover) {
-  .ea-cta:not(:disabled):hover {
-    border-color: var(--color-ea-ink);
-    color: var(--color-ea-page);
-  }
-
-  .ea-cta:not(:disabled):hover::before {
-    transform: scale(14);
-  }
-
-  .ea-cta:not(:disabled):hover .ea-cta-mark {
-    transform: scale(1.06);
-  }
-
-  .ea-cta:not(:disabled):hover .ea-cta-arrow-out {
-    transform: translateX(160%);
-  }
-
-  .ea-cta-diagonal:not(:disabled):hover .ea-cta-arrow-out {
-    transform: translate(160%, -160%);
-  }
-
-  .ea-cta:not(:disabled):hover .ea-cta-arrow-in {
-    transform: translate(0, 0);
-  }
-}
-
-.ea-cta:focus-visible {
-  border-color: var(--color-ea-ink);
-  color: var(--color-ea-page);
-  outline: 2px solid var(--color-ea-accent);
-  outline-offset: 3px;
-}
-
-.ea-cta:focus-visible::before {
-  transform: scale(14);
-}
-
-/**
- * Phones and tablets: the name and portrait form one framed figure, the portrait standing on a sheet of paper;
- * the introduction, the writing pad, the book and the social links follow it
- */
-.ea-stage {
-  padding-block: 12px 40px;
-}
-
-.ea-canvas {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-areas:
-    'figure'
-    'intro'
-    'pad'
-    'book'
-    'socials';
-  row-gap: 40px;
-}
-
-.ea-figure {
-  grid-area: figure;
-  position: relative;
-  container-type: inline-size;
-}
-
-/* The name and portrait layers only matter on the wide composition; on smaller screens they leave no box */
-.ea-layer {
-  display: contents;
-}
-
-/* The ink spotlight's twins: the name as outlined type, the portrait through the ink duotone filter */
-.ea-ink-first,
-.ea-ink-last {
-  color: var(--color-ea-accent);
-  filter: url(#ea-ink-outline);
-}
-
-.ea-ink-last {
-  color: var(--color-ea-ink);
-}
-
-.ea-ink-portrait {
-  filter: url(#ea-ink-duotone);
-}
-
-.ea-name {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  line-height: 0.8;
-}
-
-/* Set on each line, not the heading, so the em resolves against the giant size rather than 16px */
-.ea-name-first,
-.ea-name-last {
-  letter-spacing: 0.02em;
-}
-
-/**
- * Each letter of the name is revealed inside a mask that hugs the capitals (overshoot included) rather than the
- * line box, so a letter in motion only ever shows within its own line and never crosses the other one
- */
-.ea-name {
-  --ea-mask-top: 0.015em;
-  --ea-mask-bottom: 0.015em;
-}
-
-.ea-letter-mask {
-  clip-path: inset(var(--ea-mask-top) -0.25em var(--ea-mask-bottom) -0.25em);
-}
-
-/**
- * Inter's capitals start 0.039em inside their box and MONROE's box ends 0.05em past its last stroke (its
- * trailing letter-spacing included), so the margins put the ink itself on the container edges
- */
-
-.ea-name-first {
-  font-size: 27.4cqw;
-  margin-left: -0.039em;
-}
-
-.ea-name-last {
-  align-self: flex-end;
-  font-size: 22.3cqw;
-  margin-right: -0.05em;
-}
-
-/* The paper the portrait stands on, where the composition's desk sits on a wide screen */
-.ea-figure::after {
-  content: '';
-  display: block;
-  width: 64cqw;
-  height: 60cqw;
-  margin: 3cqw 0 0 auto;
-  border-radius: 10px 10px 0 0;
-  background: var(--color-ea-paper);
-}
-
-.ea-portrait {
-  position: absolute;
-  z-index: 1;
-  top: 9cqw;
-  left: -3cqw;
-  height: calc(100% - 9cqw);
-  width: auto;
-  max-width: none;
-}
-
-.ea-intro {
-  grid-area: intro;
-}
-
-.ea-intro-roles {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75em;
-  font-size: 11px;
-  letter-spacing: 0.2em;
-  margin-bottom: 14px;
-}
-
-.ea-intro-headline {
-  font-size: 24px;
-  line-height: 1.14;
-  letter-spacing: -0.01em;
-  margin-bottom: 22px;
-}
-
-.ea-intro-rule {
-  width: 52px;
-  height: 2px;
-  margin-bottom: 22px;
-}
-
-.ea-intro-description {
-  max-width: 260px;
-  font-size: 15px;
-  line-height: 1.55;
-}
-
-.ea-book {
-  grid-area: book;
-}
-
-.ea-book-frame {
-  position: relative;
-  aspect-ratio: 324 / 207;
-  border-radius: 10px;
-  background: var(--color-ea-paper);
-  container-type: size;
-}
-
-.ea-book-caption {
-  margin-top: 12px;
-}
-
-.ea-socials {
-  grid-area: socials;
-}
-
-@media (min-width: 640px) {
-  .ea-canvas {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-areas:
-      'figure figure'
-      'intro book'
-      'pad pad'
-      'socials socials';
-    column-gap: 32px;
-  }
-
-  .ea-figure::after {
-    height: 48cqw;
-  }
-}
-
-/**
- * The letter to tomorrow. The area holds one view at a time: the letter sheet, the sealed envelope, the sent note,
- * the waiting envelope, or the opened letter. The sheet is the paper, tipped slightly as if just set down.
- */
-.ea-pad {
-  grid-area: pad;
-  position: relative;
-}
-
-.ea-pad-inner {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  min-height: 380px;
-}
-
-.ea-letter-sheet,
-.ea-letter-envelope-view {
-  position: relative;
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-}
-
-.ea-letter-sheet {
-  padding: 24px 22px 18px;
-  border-radius: 4px;
-  background: #fbf9f5;
-  box-shadow: 0 18px 40px -18px rgb(23 20 18 / 0.45);
-}
-
-.ea-letter-eyebrow {
-  padding-right: 64px;
-  color: var(--color-ea-muted);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-}
-
-.ea-letter-stamp {
-  position: absolute;
-  top: 14px;
-  right: 14px;
-  display: grid;
-  place-items: center;
-  width: 76px;
-  height: 76px;
-  padding: 0 0 0 0.16em;
-  border: 2px solid var(--color-ea-accent);
-  border-radius: 50%;
-  color: var(--color-ea-accent);
-  font-size: 10.5px;
-  font-weight: 700;
-  line-height: 1.3;
-  text-align: center;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  transform: rotate(12deg);
-  transition:
-    transform 0.45s cubic-bezier(0.16, 1, 0.3, 1),
-    background-color 0.3s,
-    color 0.3s,
-    opacity 0.4s;
-}
-
-/* Dim while the letter is being typed, full once it is finished, and pressed flat in orange as it seals */
-.ea-letter-stamp {
-  opacity: 0.35;
-}
-
-.ea-letter-stamp.is-ready {
-  opacity: 1;
-}
-
-.ea-letter-stamp.is-pressed {
-  background: var(--color-ea-accent);
-  color: var(--color-ea-page);
-  transform: rotate(0deg) scale(0.86);
-}
-
-.ea-letter-greeting {
-  display: block;
-  margin-top: 20px;
-  color: var(--color-ea-ink);
-  font-family: var(--font-ea-mono);
-  font-size: 17px;
-}
-
-.ea-letter-field {
-  flex: 1;
-  width: 100%;
-  min-height: 84px;
-  margin-top: 4px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--color-ea-ink);
-  caret-color: var(--color-ea-accent);
-  font-family: var(--font-ea-mono);
-  font-size: 17px;
-  line-height: 1.65;
-  resize: none;
-  outline: none;
-}
-
-.ea-letter-read {
-  white-space: pre-wrap;
-}
-
-/* The typewriter's caret: an orange block that blinks after the last typed character */
-.ea-letter-caret {
-  display: inline-block;
-  width: 0.55em;
-  height: 1.1em;
-  margin-left: 2px;
-  background: var(--color-ea-accent);
-  vertical-align: -0.2em;
-  animation: ea-caret 1s steps(2, jump-none) infinite;
-}
-
-@keyframes ea-caret {
-  50% {
-    opacity: 0;
-  }
-}
-
-.ea-letter-meta {
-  margin-top: auto;
-  color: var(--color-ea-muted);
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-}
-
-.ea-letter-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
-  margin-top: auto;
-}
-
-.ea-letter-row .ea-letter-meta {
-  margin-top: 0;
-}
-
-/* The sealing view: its label above the envelope, both centred in the letter's space at every width */
-.ea-letter-envelope-view {
-  align-items: center;
-  justify-content: center;
-  gap: 18px;
-  text-align: center;
-}
-
-/* The label here has no stamp to clear, so it drops the sheet's right inset and stays truly centred */
-.ea-letter-envelope-view .ea-letter-eyebrow {
-  padding-right: 0;
-}
-
-/**
- * The envelope from the back: paper body, two side folds and a bottom fold meeting under a top flap that is
- * hinged at the top edge. Sized in its own width (cqw) so the seal and postmark keep their proportions.
- */
-.ea-envelope {
-  position: relative;
-  display: block;
-  width: min(100%, 320px);
-  aspect-ratio: 1.62;
-  border-radius: 6px;
-  background: #e6dccb;
-  box-shadow:
-    0 22px 40px -22px rgb(23 20 18 / 0.55),
-    0 2px 6px -2px rgb(23 20 18 / 0.18);
-  container-type: inline-size;
-  perspective: 900px;
-}
-
-.ea-envelope > span {
-  position: absolute;
-}
-
-/* The letter being packed: a folded sheet with a few typed lines, slid down behind the folds */
-.ea-envelope-letter {
-  inset: 6% 7% auto;
-  height: 86%;
-  border-radius: 3px;
-  background:
-    repeating-linear-gradient(to bottom, transparent 0 9cqw, rgb(23 20 18 / 0.22) 9cqw 9.6cqw) 12% 22% / 62% 40%
-      no-repeat,
-    #fbf9f5;
-  box-shadow: 0 2px 6px rgb(23 20 18 / 0.15);
-}
-
-.ea-envelope-side {
-  inset: 0;
-  border-radius: 6px;
-  background: #ece3d4;
-}
-
-.ea-envelope-left {
-  clip-path: polygon(0 0, 52% 56%, 0 100%);
-}
-
-.ea-envelope-right {
-  clip-path: polygon(100% 0, 48% 56%, 100% 100%);
-}
-
-.ea-envelope-bottom {
-  inset: 0;
-  border-radius: 6px;
-  background: #f4eee4;
-  clip-path: polygon(0 100%, 50% 47%, 100% 100%);
-}
-
-/* The flap's soft shadow comes from a filter on its wrapper, since a clip-path would cut a box-shadow off */
-.ea-envelope-flap {
-  inset: 0 0 auto;
-  height: 60%;
-  filter: drop-shadow(0 3px 3px rgb(23 20 18 / 0.18));
-  transform-origin: top center;
-}
-
-.ea-envelope-flap-shape {
-  position: absolute;
-  inset: 0;
-  border-radius: 6px 6px 0 0;
-  background: linear-gradient(to bottom, #ddd0bb, #e3d7c4);
-  clip-path: polygon(0 0, 100% 0, 50% 100%);
-}
-
-/* The wax seal, pressed where the flap's tip meets the folds: a slightly domed disc with a raised rim */
-.ea-wax-seal {
-  top: 60%;
-  left: 50%;
-  display: grid;
-  place-items: center;
-  width: 17cqw;
-  aspect-ratio: 1;
-  margin: -8.5cqw 0 0 -8.5cqw;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #ff7457, var(--color-ea-accent) 55%, #c9361c);
-  box-shadow:
-    0 3px 6px rgb(23 20 18 / 0.3),
-    inset 0 0 0 0.9cqw rgb(255 255 255 / 0.16);
-  color: rgb(246 244 240 / 0.9);
-  font-size: 7.5cqw;
-  font-weight: 900;
-  line-height: 1;
-}
-
-/* A round postmark on the bottom fold, with cancellation bars running off to its left */
-.ea-postmark {
-  right: 7%;
-  bottom: 9%;
-  display: grid;
-  place-items: center;
-  align-content: center;
-  width: 23cqw;
-  aspect-ratio: 1;
-  border: 0.5cqw solid var(--color-ea-accent);
-  border-radius: 50%;
-  color: var(--color-ea-accent);
-  font-size: 2.6cqw;
-  font-weight: 700;
-  line-height: 1.35;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  opacity: 0.88;
-}
-
-.ea-postmark::before {
-  content: '';
-  position: absolute;
-  inset: 7%;
-  border: 0.25cqw solid currentColor;
-  border-radius: 50%;
-}
-
-.ea-postmark::after {
-  content: '';
-  position: absolute;
-  top: 30%;
-  right: 100%;
-  width: 26cqw;
-  height: 40%;
-  background: repeating-linear-gradient(to bottom, currentColor 0 0.4cqw, transparent 0.4cqw 2.2cqw);
-  opacity: 0.7;
-}
-
-.ea-postmark-date {
-  font-family: var(--font-ea-mono);
-  font-weight: 400;
-  letter-spacing: 0.04em;
-}
-
-/**
- * Landscape screens from 1024px: the design's composition, measured on a 1280px grid in units of --ea-u, so
- * it scales with the container (1.0625px at 1440, never more). The canvas fills the hero below the navbar.
- */
-@media (min-width: 1024px) and (min-aspect-ratio: 5/4) {
-  .ea-hero {
-    display: grid;
-    grid-template-rows: auto 1fr;
-  }
-
-  /**
-   * Never shorter than the name, the introduction and the social links need at their smallest scale, so nothing
-   * can collide; only a very short window scrolls
-   */
-  .ea-stage {
-    position: relative;
-    min-height: calc(var(--ea-w) * 621 / 1600 + 40px);
-    padding: 0;
-  }
-
-  /**
-   * --ea-slack is the height beyond the composition's minimum. A small share opens above the name and the rest
-   * lengthens the portrait and the writing pad, which both run to the bottom edge. The portrait stops at
-   * 738 units (784px at 1440, never under 640px); past that the name moves down so the head stays over ELIAS.
-   */
-  /**
-   * --ea-u follows the width, but on a wide, short window it follows the height instead (the name, introduction
-   * and social links need 621 units plus 40px), so the design still fits one screen while staying anchored to
-   * both edges; it never drops below 80% of the width's unit
-   */
-  .ea-canvas {
-    --ea-u: max(min(100cqw / 1280, (100cqh - 40px) / 621), 100cqw / 1600);
-    --ea-slack: max(0px, 100cqh - 685 * var(--ea-u));
-    --ea-head: calc(55 * var(--ea-u));
-    --ea-portrait-max: max(738 * var(--ea-u), 640px);
-
-    /* The portrait keeps its place against MONROE (which is set from the right edge), never nearer than 221px */
-    --ea-portrait-left: max(100cqw - 1070 * var(--ea-u), 221px);
-    --ea-top: max(10 * var(--ea-u) + var(--ea-slack) * 0.15, 100cqh - var(--ea-portrait-max) - var(--ea-head));
-    --ea-portrait-h: min(100cqh - var(--ea-top) - var(--ea-head), var(--ea-portrait-max));
-    /* The name's two lines: ELIAS's cap top, then MONROE's, then MONROE's baseline */
-    --ea-last-top: calc(var(--ea-top) + 242 * var(--ea-u));
-    --ea-last-base: calc(var(--ea-top) + 406 * var(--ea-u));
-    position: absolute;
-    inset: 0;
-    display: block;
-    container-type: size;
-  }
-
-  .ea-figure {
-    display: contents;
-  }
-
-  /**
-   * Each layer covers the composition exactly, so the twins inside it land on the same pixels as the originals.
-   * The originals are masked to everything outside the spotlight and the twins to the inside. The twins reach
-   * 1px past the originals' soft edge, so no seam of page shows between them; at a radius of 0 the originals
-   * show whole and the twins not at all.
-   */
-  .ea-layer {
-    position: absolute;
-    inset: 0;
-    display: block;
-    pointer-events: none;
-  }
-
-  .ea-layer-name {
-    z-index: 0;
-  }
-
-  .ea-layer-portrait {
-    z-index: 2;
-  }
-
-  .ea-layer-base {
-    --ea-spot: radial-gradient(
-      circle var(--ea-spot-r, 0px) at var(--ea-spot-x, 0px) var(--ea-spot-y, 0px),
-      transparent calc(var(--ea-spot-r, 0px) - 1px),
-      #000 calc(var(--ea-spot-r, 0px) + 1px)
-    );
-    mask-image: var(--ea-spot);
-    -webkit-mask-image: var(--ea-spot);
-  }
-
-  .ea-layer-ink {
-    --ea-spot: radial-gradient(
-      circle var(--ea-spot-r, 0px) at var(--ea-spot-x, 0px) var(--ea-spot-y, 0px),
-      #000 calc(var(--ea-spot-r, 0px) + 1px),
-      transparent calc(var(--ea-spot-r, 0px) + 2px)
-    );
-    mask-image: var(--ea-spot);
-    -webkit-mask-image: var(--ea-spot);
-  }
-
-  /* At a line height of 1 the capitals sit 0.124em below the box top and end 0.124em above its bottom */
-  .ea-name {
-    --ea-mask-top: 0.115em;
-    --ea-mask-bottom: 0.115em;
-    position: static;
-    display: block;
-    line-height: 1;
-  }
-
-  /**
-   * Placed by their cap tops (0.136em is the gap Inter leaves above a capital at a line height of 1): ELIAS
-   * 220px tall and 881px wide, MONROE 164px tall and 1008px wide, with the ink on the container edges
-   */
-  .ea-name-first,
-  .ea-name-last {
-    position: absolute;
-    white-space: nowrap;
-  }
-
-  .ea-name-first {
-    top: calc(var(--ea-top) - 0.136em);
-    left: -0.039em;
-    margin: 0;
-    font-size: calc(302 * var(--ea-u));
-  }
-
-  .ea-name-last {
-    top: calc(var(--ea-last-top) - 0.136em);
-    right: -0.05em;
-    margin: 0;
-    font-size: calc(225 * var(--ea-u));
-  }
-
-  .ea-figure::after {
-    display: none;
-  }
-
-  /* Fills the space under MONROE, sharing the book's right edge; the letter inside runs off the bottom edge */
-  .ea-pad {
-    position: absolute;
-    z-index: 1;
-    top: calc(var(--ea-last-base) + 16 * var(--ea-u));
-    left: calc(620 * var(--ea-u));
-    width: calc(100% - 620 * var(--ea-u));
-    height: calc(100% - var(--ea-last-base) - 16 * var(--ea-u));
-  }
-
-  /**
-   * The letter starts clear of the portrait's coat, which reaches the full width of the cut-out (1072 of its
-   * 1336px height) and drifts up to 14px with the cursor; the inset is measured from the portrait's real size
-   */
-  .ea-pad-inner {
-    min-height: 0;
-    padding: calc(14 * var(--ea-u)) calc(18 * var(--ea-u)) 0
-      max(
-        120 * var(--ea-u),
-        var(--ea-portrait-left) + var(--ea-portrait-h) * 1072 / 1336 - 620 * var(--ea-u) + 14px + 24 * var(--ea-u)
-      );
-  }
-
-  .ea-letter-sheet {
-    padding: calc(24 * var(--ea-u)) calc(26 * var(--ea-u)) calc(18 * var(--ea-u));
-    border-radius: 4px 4px 0 0;
-  }
-
-  .ea-letter-eyebrow,
-  .ea-letter-meta {
-    font-size: max(10px, 11 * var(--ea-u));
-  }
-
-  .ea-letter-stamp {
-    top: calc(16 * var(--ea-u));
-    right: calc(18 * var(--ea-u));
-    width: max(64px, 78 * var(--ea-u));
-    height: max(64px, 78 * var(--ea-u));
-    font-size: max(9px, 10.5 * var(--ea-u));
-  }
-
-  .ea-letter-greeting {
-    margin-top: calc(22 * var(--ea-u));
-    font-size: max(14px, 18 * var(--ea-u));
-  }
-
-  .ea-letter-field {
-    min-height: 0;
-    font-size: max(14px, 18 * var(--ea-u));
-  }
-
-  .ea-envelope {
-    width: min(100%, 330 * var(--ea-u));
-  }
-
-  /**
-   * Stands on the bottom edge with the top of its head 55px under the top of ELIAS. Its left edge stays put as
-   * it grows, never nearer than 221px, so the coat clears the social links and leaves MONROE's M readable
-   */
-  .ea-portrait {
-    z-index: 2;
-    top: calc(100% - var(--ea-portrait-h));
-    left: var(--ea-portrait-left);
-    height: var(--ea-portrait-h);
-  }
-
-  .ea-intro {
-    position: absolute;
-    z-index: 3;
-    top: calc(var(--ea-last-top) + 44 * var(--ea-u));
-    left: 0;
-    width: calc(250 * var(--ea-u));
-  }
-
-  /* Spacing grows down the stack: label to heading, then heading to rule and rule to description */
-  .ea-intro-roles {
-    gap: 0.4em 0.55em;
-    font-size: max(10px, 11 * var(--ea-u));
-    letter-spacing: 0.15em;
-    margin-bottom: calc(18 * var(--ea-u));
-  }
-
-  .ea-intro-headline {
-    font-size: max(19px, 26 * var(--ea-u));
-    line-height: 1.12;
-    margin-bottom: calc(26 * var(--ea-u));
-  }
-
-  .ea-intro-rule {
-    width: calc(52 * var(--ea-u));
-    margin-bottom: calc(26 * var(--ea-u));
-  }
-
-  .ea-intro-description {
-    max-width: calc(240 * var(--ea-u));
-    font-size: max(14px, 15.5 * var(--ea-u));
-    line-height: 1.6;
-    text-wrap: pretty;
-  }
-
-  /* Its image spans ELIAS's upper 200px and its caption ends just above MONROE */
-  .ea-book {
-    position: absolute;
-    z-index: 1;
-    top: var(--ea-top);
-    right: 0;
-    width: calc(344 * var(--ea-u));
-  }
-
-  .ea-book-frame {
-    border-radius: calc(12 * var(--ea-u));
-  }
-
-  .ea-book-frame {
-    height: calc(200 * var(--ea-u));
-    aspect-ratio: auto;
-  }
-
-  .ea-book-caption {
-    gap: calc(10 * var(--ea-u));
-    margin-top: calc(8 * var(--ea-u));
-  }
-
-  .ea-book-label {
-    font-size: max(12px, 14 * var(--ea-u));
-  }
-
-  .ea-book-topics {
-    font-size: max(11px, 12.5 * var(--ea-u));
-  }
-
-  .ea-socials {
-    position: absolute;
-    z-index: 3;
-    font-size: max(13px, 13 * var(--ea-u));
-
-    /* Near the bottom edge, or just under the introduction when the screen is too short for that */
-    top: max(var(--ea-last-top) + 44 * var(--ea-u) + max(305 * var(--ea-u), 280px), 100% - 78 * var(--ea-u) - 40px);
-    left: 0;
-  }
-}
-
-/**
- * Hover feedback, only where the device can hover: a hairline drawn in from the left and wiped out to the
- * right, the contact button filling with ink from below, and the book's arrow swapping for a fresh one
- */
-.ea-link {
-  position: relative;
-}
-
-/**
- * The book's arrow is the CONTACT disc at a smaller size, shrinking with the composition on a smaller desktop
- * so the caption always clears the top of MONROE (--ea-u exists only there; elsewhere it stays 28px)
- */
-.ea-book-arrow .ea-cta-mark {
-  --ea-cta-mark: clamp(22px, 28 * var(--ea-u, 1px), 28px);
-}
-
-@media (hover: hover) {
-  .ea-link::after {
-    content: '';
-    position: absolute;
-    inset-inline: 0;
-    bottom: calc(50% - 0.95em);
-    height: 1px;
-    background: currentColor;
-    transform: scaleX(0);
-    transform-origin: right;
-    transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
-  }
-
-  .ea-link:hover::after {
-    transform: scaleX(1);
-    transform-origin: left;
-  }
-
-  .ea-book:hover .ea-book-arrow .ea-cta-arrow-out {
-    transform: translate(160%, -160%);
-  }
-
-  .ea-book:hover .ea-book-arrow .ea-cta-arrow-in {
-    transform: translate(0, 0);
-  }
-}
-
-/* The splash's name fills most of the width but never grows past its 1440 size, and keeps clear of the edges */
-.ea-splash-name {
-  width: min(88vw, 130svh);
-  max-height: 70%;
-  height: auto;
-  overflow: visible;
-}
-
-/* With reduced motion the splash never shows, even for the moment before the script decides to skip it */
-@media (prefers-reduced-motion: reduce) {
-  .ea-splash {
-    display: none;
-  }
-}
-
-/* The custom cursor stands in for the system one everywhere in the hero, links and the splash included */
-.ea-has-cursor,
-.ea-has-cursor * {
-  cursor: none;
-}
-
-/**
- * The code-built hardcover, sized from its frame (cqh) so it keeps its proportion at every width. It is a box:
- * back, page edges, orange spine, the first page, and a cover hinged on its left edge so it can swing open.
- */
-/**
- * Holds one book while it slides in or out, so the book's own turning and opening stay independent of the swap.
- * Each fills the card, so the leaving and arriving books share the same place as they pass.
- */
-.ea-book-slot {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  transform-style: preserve-3d;
-}
-
-/* Left-aligned like a printed page, rather than centred like the button the book sits in */
-.ea-book-stage {
-  position: absolute;
-  inset: 0;
-  text-align: left;
-  display: grid;
-  place-items: center;
-  perspective: 900px;
-}
-
-.ea-book-shadow {
-  position: absolute;
-  bottom: 9cqh;
-  width: 46cqh;
-  height: 7cqh;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgb(23 20 18 / 0.35), transparent);
-  filter: blur(4px);
-}
-
-.ea-book-3d {
-  --ea-book-depth: 9cqh;
-  position: relative;
-  display: block;
-  height: 74cqh;
-  aspect-ratio: 0.72;
-  transform-style: preserve-3d;
-}
-
-.ea-book-3d > span {
-  position: absolute;
-}
-
-.ea-book-back {
-  display: block;
-  inset: 0;
-  border-radius: 2px 5px 5px 2px;
-  background: color-mix(in srgb, var(--ea-cover, #171412) 78%, black);
-  transform: translateZ(calc(var(--ea-book-depth) / -2));
-}
-
-/* The page block's fore-edge, finely ruled like stacked leaves */
-.ea-book-edge {
-  display: block;
-  top: 2%;
-  right: 0;
-  width: var(--ea-book-depth);
-  height: 96%;
-  background: repeating-linear-gradient(to right, #f3eee6 0 1.5px, #ddd5c8 1.5px 2.5px);
-  transform: translateX(50%) rotateY(90deg);
-}
-
-.ea-book-spine {
-  top: 0;
-  left: 0;
-  width: var(--ea-book-depth);
-  height: 100%;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-  background: var(--ea-spine, var(--color-ea-accent));
-  transform: translateX(-50%) rotateY(-90deg);
-}
-
-.ea-book-spine > span {
-  color: var(--ea-cover-type, var(--color-ea-ink));
-  font-size: 3.4cqh;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  transform: rotate(90deg);
-}
-
-.ea-book-page {
-  inset: 2% 3% 2% 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 2.5cqh;
-  padding: 0 10% 0 14%;
-  background: linear-gradient(to right, rgb(23 20 18 / 0.12), transparent 14%), #fbf9f5;
-  transform: translateZ(calc(var(--ea-book-depth) / 2 - 2px));
-}
-
-.ea-book-page-chapter {
-  color: var(--color-ea-accent);
-  font-size: 3cqh;
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-}
-
-.ea-book-page-text {
-  color: #2a2522;
-  font-size: 3.8cqh;
-  line-height: 1.5;
-}
-
-.ea-book-folio {
-  position: absolute;
-  bottom: 6%;
-  left: 0;
-  right: 0;
-  color: var(--color-ea-muted);
-  font-size: 3cqh;
-  text-align: center;
-}
-
-/* Motion writes the cover's whole transform as it swings, so the front-face depth lives on this wrapper */
-.ea-book-hinge {
-  inset: 0;
-  transform: translateZ(calc(var(--ea-book-depth) / 2));
-  transform-style: preserve-3d;
-}
-
-.ea-book-cover {
-  position: absolute;
-  inset: 0;
-  transform-origin: left center;
-  transform-style: preserve-3d;
-}
-
-/* The cover's two faces: the dark front, and the inside that faces the reader once the cover has swung over */
-.ea-book-cover-front,
-.ea-book-cover-inside {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  backface-visibility: hidden;
-}
-
-.ea-book-cover-front {
-  justify-content: space-between;
-  padding: 11% 10% 9%;
-  border-radius: 2px 5px 5px 2px;
-  overflow: hidden;
-  background: var(--ea-cover, var(--color-ea-ink));
-  color: var(--ea-cover-type, var(--color-ea-page));
-  box-shadow: inset 3px 0 0 rgb(255 255 255 / 0.25);
-}
-
-.ea-book-cover-inside {
-  justify-content: center;
-  gap: 2.5cqh;
-  padding: 0 12%;
-  border-radius: 5px 2px 2px 5px;
-  background: linear-gradient(to left, rgb(23 20 18 / 0.12), transparent 14%), #fbf9f5;
-  transform: rotateY(180deg);
-}
-
-.ea-book-inside-title {
-  color: var(--color-ea-ink);
-  font-size: 8cqh;
-  font-weight: 900;
-  line-height: 0.95;
-  letter-spacing: -0.02em;
-  text-transform: uppercase;
-}
-
-.ea-book-title {
-  font-size: 9.6cqh;
-  font-weight: 900;
-  line-height: 0.92;
-  letter-spacing: -0.02em;
-  text-transform: uppercase;
-}
-
-.ea-book-byline {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  font-size: 2.8cqh;
-  font-weight: 600;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-}
-
-/* The cover's pastel illustration fills the board behind the title and byline */
-.ea-book-art {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  border-radius: inherit;
-}
-
-.ea-book-title,
-.ea-book-byline {
-  position: relative;
-}
-
-@keyframes ea-breathe {
-  0% {
-    opacity: 0.55;
-    transform: scale(1);
-  }
-
-  70%,
-  100% {
-    opacity: 0;
-    transform: scale(3);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ea-nav-status-dot::after,
-  .ea-letter-caret {
-    animation: none;
-  }
-}
-`
 
 const Elias = ({
   brand = { name: '', href: '#' },
@@ -3283,6 +1605,8 @@ const Elias = ({
   motion,
   splash,
   reducedMotion,
+  heroCtas,
+  hideNavbar = false,
   className
 }: EliasProps) => {
   const value: EliasContextValue = {
@@ -3297,6 +1621,8 @@ const Elias = ({
     BOOK_CARD: bookCard,
     LETTER: letter ?? EMPTY_LETTER,
     SOCIAL_LINKS: socialLinks,
+    HERO_CTAS: heroCtas,
+    HIDE_NAVBAR: hideNavbar,
     MOTION: {
       ...DEFAULT_MOTION,
       ...motion,
@@ -3313,10 +1639,9 @@ const Elias = ({
   return (
     <EliasContext.Provider value={value}>
       <LazyMotion features={domAnimation}>
-        <style>{BLOCK_CSS}</style>
-        <main data-slot='elias' className={cn('bg-ea-page', className)} style={FILL}>
+        <div data-slot='elias' className={cn('bg-ea-page', className)} style={FILL}>
           <HeroSection />
-        </main>
+        </div>
       </LazyMotion>
     </EliasContext.Provider>
   )
